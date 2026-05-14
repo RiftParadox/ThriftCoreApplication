@@ -1,8 +1,11 @@
 package luis.AuthService.Service;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import luis.AuthService.Dto.LoginRequest;
 import luis.AuthService.Dto.RegisterRequest;
+import luis.AuthService.Exception.ResourceNotFoundException;
+import luis.AuthService.Exception.RoleAlreadyExistsException;
 import luis.AuthService.Exception.UserAlreadyExistsException;
 import luis.AuthService.Model.Role;
 import luis.AuthService.Model.User;
@@ -64,5 +67,28 @@ public class AuthService {
         user.setRoles(new HashSet<>(Collections.singletonList(userRole)));
 
         userRepository.save(user);
+    }
+
+    @Transactional
+    public void assignRoleToUser(String username, String roleName) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario '" + username + "' no encontrado"));
+
+        Role newRole = roleRepository.findByName("ROLE_" + roleName.toUpperCase())
+                .orElseThrow(() -> new ResourceNotFoundException("El rol " + roleName + " no existe."));
+
+        user.getRoles().add(newRole);
+        userRepository.save(user);
+    }
+
+    public void createNewRole(String roleName) {
+        String formattedName = "ROLE_" + roleName.toUpperCase();
+
+        roleRepository.findByName(formattedName)
+                .ifPresent(r -> { throw new RoleAlreadyExistsException("El rol " + roleName + " ya está registrado."); });
+
+        Role role = new Role();
+        role.setName(formattedName);
+        roleRepository.save(role);
     }
 }

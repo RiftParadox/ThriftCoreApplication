@@ -31,9 +31,11 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
-                        // CAMBIA LA LÍNEA DE ABAJO: Sé específico con qué es libre
                         .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
-                        // Ahora, cualquier otra cosa (como /api/auth/profile) pedirá token
+
+                        // REGLA DE ORO: Solo los que tengan ROLE_ADMIN pueden tocar /api/admin/
+                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
+
                         .anyRequest().authenticated()
                 );
 
