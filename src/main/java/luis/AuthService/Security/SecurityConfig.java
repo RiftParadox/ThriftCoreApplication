@@ -20,7 +20,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @RequiredArgsConstructor
 public class SecurityConfig {
 
-    // Inyectamos el filtro que creamos para validar los tokens en cada petición
+    // Spring lo inyecta aquí. Asegúrate que JwtAuthenticationFilter tenga @Component
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
 
     @Bean
@@ -31,30 +31,27 @@ public class SecurityConfig {
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/auth/login", "/api/auth/register").permitAll()
+                        // 1. Endpoints públicos (Registro, Login y VALIDACIÓN para microservicios)
+                        .requestMatchers("/api/auth/login", "/api/auth/register", "/api/auth/validate").permitAll()
 
-                        // REGLA DE ORO: Solo los que tengan ROLE_ADMIN pueden tocar /api/admin/
+                        // 2. Seguridad Administrativa
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
+                        // 3. Cualquier otra ruta (como /api/auth/profile) requiere token
                         .anyRequest().authenticated()
                 );
 
+        // Añadimos el filtro de JWT antes del filtro de autenticación por usuario/password
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
     }
 
-    /**
-     * Permite que Spring Security maneje la autenticación basada en los datos de la DB
-     */
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration authConfig) throws Exception {
         return authConfig.getAuthenticationManager();
     }
 
-    /**
-     * Define el algoritmo de encriptación para las contraseñas (BCrypt)
-     */
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
