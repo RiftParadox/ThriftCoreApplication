@@ -33,4 +33,15 @@ public class GlobalExceptionHandler {
 
         return new ResponseEntity<>(body, HttpStatus.INTERNAL_SERVER_ERROR);
     }
+
+    @ExceptionHandler(RuntimeException.class)
+    public ResponseEntity<Object> handleRuntimeException(RuntimeException ex) {
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("timestamp", LocalDateTime.now());
+        body.put("status", HttpStatus.BAD_REQUEST.value()); // 400 en lugar de 500
+        body.put("error", "Bad Request");
+        body.put("message", ex.getMessage()); // Aquí viajará tu texto: "Error: El nombre de usuario ya existe."
+
+        return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
+    }
 }

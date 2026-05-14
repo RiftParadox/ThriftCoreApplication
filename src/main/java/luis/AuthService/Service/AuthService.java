@@ -3,17 +3,21 @@ package luis.AuthService.Service;
 import lombok.RequiredArgsConstructor;
 import luis.AuthService.Dto.LoginRequest;
 import luis.AuthService.Dto.RegisterRequest;
+import luis.AuthService.Exception.UserAlreadyExistsException;
 import luis.AuthService.Model.Role;
 import luis.AuthService.Model.User;
 import luis.AuthService.Repository.RoleRepository;
 import luis.AuthService.Repository.UserRepository;
-import luis.AuthService.Security.JwtUtils; // CAMBIO: Usamos la nueva clase
+import luis.AuthService.Security.JwtUtils;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+
+import java.util.Collections;
+import java.util.HashSet;
 
 @Service
 @RequiredArgsConstructor
@@ -23,10 +27,9 @@ public class AuthService {
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
     private final PasswordEncoder passwordEncoder;
-    private final JwtUtils jwtUtils; // CAMBIO: Inyectamos JwtUtils
+    private final JwtUtils jwtUtils;
 
     public String login(LoginRequest loginRequest) {
-        // 1. El AuthenticationManager usa el UserDetailsService y BCrypt internamente
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(
                         loginRequest.getUsername(),
@@ -34,30 +37,32 @@ public class AuthService {
                 )
         );
 
-        // 2. Establecemos la autenticación en el contexto de seguridad
         SecurityContextHolder.getContext().setAuthentication(authentication);
-
-        // 3. Generamos el token usando la lógica de HS512 que corregimos
         return jwtUtils.generateJwtToken(authentication);
     }
 
-    public void register(RegisterRequest regRequest) {
-        if (userRepository.existsByUsername(regRequest.getUsername())) {
-            throw new RuntimeException("Error: El nombre de usuario ya existe.");
-        }
+    public void register(RegisterRequest request) {
+        // Validaciones funcionales (Elegantes y sin IFs pesados)
+        userRepository.findByUsername(request.getUsername())
+                .ifPresent(user -> { throw new UserAlreadyExistsException("El nombre de usuario ya está en uso"); });
 
+        userRepository.findByEmail(request.getEmail())
+                .ifPresent(user -> { throw new UserAlreadyExistsException("El correo electrónico ya está registrado"); });
+
+        // Creación del usuario
         User user = new User();
-        user.setUsername(regRequest.getUsername());
-        user.setEmail(regRequest.getEmail());
+        user.setUsername(request.getUsername());
+        user.setEmail(request.getEmail());
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
 
-        // La contraseña se guarda con el hash de BCrypt
-        user.setPassword(passwordEncoder.encode(regRequest.getPassword()));
-
-        // Asignamos el rol por defecto
+        // ASIGNACIÓN DE ROL:
+        // Buscamos el rol USER en la DB. Si no existe, podrías lanzar una excepción
+        // o crearlo ahí mismo. Aquí asumimos que ya existe en tu tabla 'roles'.
         Role userRole = roleRepository.findByName("ROLE_USER")
-                .orElseThrow(() -> new RuntimeException("Error: El rol no fue encontrado en la DB."));
+                .orElseThrow(() -> new RuntimeException("Error: El rol ROLE_USER no existe en la base de datos."));
 
-        user.getRoles().add(userRole);
+        user.setRoles(new HashSet<>(Collections.singletonList(userRole)));
+
         userRepository.save(user);
     }
 }

@@ -8,10 +8,7 @@ import luis.AuthService.Dto.RegisterRequest;
 import luis.AuthService.Service.AuthService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/auth")
@@ -30,5 +27,10 @@ public class AuthController {
     public ResponseEntity<JwtResponse> login(@Valid @RequestBody LoginRequest loginRequest) {
         String token = authService.login(loginRequest);
         return ResponseEntity.ok(new JwtResponse(token, loginRequest.getUsername()));
+    }
+
+    @GetMapping("/profile")
+    public String userProfile() {
+        return "Si puedes leer esto, tu filtro JWT funciona perfectamente.";
     }
 }
