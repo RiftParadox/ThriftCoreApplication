@@ -6,7 +6,6 @@ import luis.AuthService.Dto.LoginRequest;
 import luis.AuthService.Dto.RegisterRequest;
 import luis.AuthService.Exception.ResourceNotFoundException;
 import luis.AuthService.Exception.RoleAlreadyExistsException;
-import luis.AuthService.Exception.UserAlreadyExistsException;
 import luis.AuthService.Model.Role;
 import luis.AuthService.Model.User;
 import luis.AuthService.Repository.RoleRepository;
