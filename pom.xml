@@ -9,7 +9,7 @@
         <relativePath/> <!-- lookup parent from repository -->
     </parent>
     <groupId>luis</groupId>
-    <artifactId>thriftit</artifactId>
+    <artifactId>ThriftCoreApplication</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>thriftit</name>
     <description>thriftit</description>
